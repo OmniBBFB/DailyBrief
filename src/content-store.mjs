@@ -1,22 +1,13 @@
 import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-import { createHash } from 'node:crypto';
 import { validateSourceMessage } from './source-message.mjs';
 import { businessDay } from './daily-store.mjs';
 import { invalid } from './errors.mjs';
+import { stableJson, contentHash, contentId, materialIdentity } from './content-identity.mjs';
 
-export const stableJson = value => JSON.stringify(value, (_key, item) => item && typeof item === 'object' && !Array.isArray(item)
-  ? Object.fromEntries(Object.entries(item).sort(([a], [b]) => a.localeCompare(b))) : item);
-export const contentHash = value => createHash('sha256').update(stableJson(value)).digest('hex');
+export { stableJson, contentHash, materialIdentity } from './content-identity.mjs';
 const parse = value => value == null ? null : JSON.parse(value);
-const id = (kind, value) => kind + '_' + contentHash(value).slice(0, 32);
-
-export function materialIdentity(message, timezone = 'Asia/Shanghai') {
-  const native = message.source_item_id || message.url || message.id;
-  const period = message.kind === 'article' ? null : businessDay(message.observed_at ?? message.fetched_at, timezone);
-  return id(message.kind === 'article' ? 'a' : 'o', [message.source_id, message.kind, native, period]);
-}
 
 /** Owns durable records; semantic association decisions are supplied by the caller. */
 export class ContentStore {
@@ -67,7 +58,7 @@ export class ContentStore {
       const fingerprint = { title: message.title, url: message.url, published_at: message.published_at,
         source_updated_at: message.data.source_updated_at ?? null, content: message.content,
         ...(message.kind === 'article' ? {} : { signals: message.source_signals }) };
-      const hash = contentHash(fingerprint), revisionId = id('r', [materialId, hash]);
+      const hash = contentHash(fingerprint), revisionId = contentId('r', [materialId, hash]);
       let source = this.db.prepare('SELECT * FROM sources WHERE id=?').get(message.source_id);
       const firstSource = !source;
       if (!source || source.configuration_hash !== sourceVersion) {

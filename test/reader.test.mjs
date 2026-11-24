@@ -38,6 +38,7 @@ test('only published summary JSON drives catalog and content; legacy files are s
   assert.deepEqual(catalog.dates.map(date => date.date), ['2026-10-23','2026-10-22']);
   const detail = await reader.get(day, id);
   assert.equal(detail.items[0].summary, document.items[0].summary);
+  assert.match(detail.items[0].reading_key, /^a_[a-f0-9]{32}$/);
   assert.equal(detail.input, undefined);
   assert.equal(detail.items[0].source.content, undefined);
   await writeFile(join(root, day, badId + '.json'), '{"schema_version":1,"title":42}');
@@ -48,7 +49,9 @@ test('only published summary JSON drives catalog and content; legacy files are s
   await writeFile(join(root, day, badId + '.json'), JSON.stringify({ ...document, id: badId, items: [null] }));
   assert.equal((await reader.catalog()).unavailable, 2);
   await assert.rejects(reader.get(day, badId), error => error.status === 422);
-  assert.equal((await reader.get('2026-10-22', legacyId)).business_date, '2026-10-22');
+  const legacy = await reader.get('2026-10-22', legacyId);
+  assert.equal(legacy.business_date, '2026-10-22');
+  assert.equal(legacy.items[0].reading_key, detail.items[0].reading_key);
 }));
 
 test('HTTP API is read-only, rejects traversal, and exposes no raw files or private input paths', async () => setup(async ({ root, reader }) => {
@@ -113,6 +116,14 @@ test('archive emptiness and filtered emptiness give different recovery advice', 
   const filtered = renderArticles(deriveView(document, { query: 'does-not-exist' }));
   assert.match(filtered, /没有找到匹配的资讯/);
   assert.match(filtered, /data-clear/);
+});
+
+test('reading controls reflect independent favorite and later marks', () => {
+  const item = { ...document.items[0], reading_key: 'a_' + '1'.repeat(32) };
+  const isMarked = (mark, key) => mark === 'favorite' && key === item.reading_key;
+  const markup = renderArticles({ items: [item] }, { isMarked });
+  assert.match(markup, /data-mark="favorite" aria-pressed="true"/);
+  assert.match(markup, /data-mark="later" aria-pressed="false"/);
 });
 
 

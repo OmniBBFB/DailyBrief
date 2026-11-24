@@ -64,9 +64,9 @@ button[aria-busy="true"] { cursor: progress; }
 .selected .date-icon, .selected strong { color: var(--accent); }
 .date-choice strong { display: block; font-size: 14px; font-weight: 600; }
 .date-choice small { display: flex; flex-wrap: wrap; column-gap: 8px; color: var(--muted); font-size: 14px; margin-top: 4px; }
-.sidebar-note { border-top: 1px solid var(--line); margin-top: 32px; padding-top: 24px; color: var(--muted); }
-.sidebar-note p { margin: 0; line-height: 1.7; font-size: 14px; }
 main { min-width: 0; padding-bottom: 32px; }
+.reading-views { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; }
+.reading-note { margin: 8px 0 0; font-size: 14px; color: var(--muted); }
 .reader-heading { padding-bottom: 24px; }
 .document-date { display: block; font-size: 14px; color: var(--muted); margin-bottom: 16px; }
 .title-row { margin: 0 0 24px; min-width: 0; }
@@ -81,7 +81,7 @@ select { max-width: 100%; min-height: 44px; padding: 8px; color: var(--ink); bac
 .source-filters { display: flex; gap: 8px; flex-wrap: wrap; }
 .source-filter { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 12px; font-size: 14px; border: 1px solid var(--field-border); border-radius: 8px; background: var(--transparent); color: var(--ink); }
 .source-filter span { font-size: 14px; font-variant-numeric: tabular-nums; }
-.source-filter.active { color: var(--on-selected); background: var(--selected); border-color: var(--selected); }
+.source-filter[aria-pressed="true"] { color: var(--on-selected); background: var(--selected); border-color: var(--selected); }
 .search { display: grid; gap: 4px; min-width: 0; width: 240px; max-width: 100%; color: var(--muted); font-size: 14px; }
 .search input { width: 100%; min-width: 0; min-height: 44px; background: var(--white); border: 1px solid var(--field-border); border-radius: 8px; padding: 8px 12px; color: var(--ink); font-size: 16px; }
 .search input::placeholder { color: var(--muted); }
@@ -98,6 +98,9 @@ select { max-width: 100%; min-height: 44px; padding: 8px; color: var(--ink); bac
 .summary-text { font-size: 16px; line-height: 1.8; color: var(--ink); white-space: pre-wrap; margin: 0; overflow-wrap: anywhere; max-width: 70ch; }
 .article-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; margin-top: 16px; font-size: 14px; color: var(--muted); line-height: 1.6; }
 .article-footer a { display: inline-flex; align-items: center; min-height: 44px; max-width: 100%; overflow-wrap: anywhere; text-decoration: underline; text-underline-offset: 4px; }
+.article-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.article-actions .source-filter[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+.archive-link { text-decoration: underline; text-underline-offset: 4px; }
 .reader-footer { margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; color: var(--muted); font-size: 14px; }
 .reader-footer p { margin: 0; }
 .notice, .source-notice { font-size: 14px; line-height: 1.7; background: var(--warning-bg); border: 1px solid var(--warning-border); padding: 12px 16px; border-radius: 8px; margin: 0 0 16px; color: var(--warning-ink); }
@@ -111,7 +114,8 @@ select { max-width: 100%; min-height: 44px; padding: 8px; color: var(--ink); bac
 .skeleton span:last-child { width: 80%; }
 @media (hover: hover) {
   button:hover:not(:disabled), input:hover:not(:disabled), select:hover:not(:disabled) { background: var(--hover); }
-  .source-filter.active:hover { background: var(--selected); }
+  .source-filter[aria-pressed="true"]:hover { background: var(--selected); }
+  .article-actions .source-filter[aria-pressed="true"]:hover { background: var(--accent-soft); }
   a:hover { color: var(--accent); }
 }
 @media (max-width: 1080px) {
@@ -126,7 +130,7 @@ select { max-width: 100%; min-height: 44px; padding: 8px; color: var(--ink); bac
   .readonly-label { display: none; }
   .layout { padding: 24px 16px 0; display: flex; flex-direction: column; gap: 24px; }
   .sidebar { position: static; width: 100%; padding: 0; }
-  .sidebar-heading, .sidebar-note { display: none; }
+  .sidebar-heading { display: none; }
   .sidebar-title { margin-bottom: 12px; }
   .date-list { margin-top: 12px; flex-direction: row; overflow-x: auto; padding: 4px; }
   .date-choice { padding: 8px; gap: 8px; min-width: 240px; width: auto; flex-shrink: 0; }

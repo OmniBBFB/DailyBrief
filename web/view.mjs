@@ -2,6 +2,7 @@
 import { sourceFailureText } from './source-status.mjs';
 const sourceNames = new Map([['aihot', 'AIHOT'], ['github-trending', 'GitHub Trending'], ['rqdmap', 'rqdmap 博客']]);
 export const sourceName = id => sourceNames.get(id) ?? id;
+export const readingLabels = Object.freeze({ favorite: '收藏', later: '待看' });
 export const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 export function safeLink(value) {
   try { const url = new URL(value); return ['https:', 'http:'].includes(url.protocol) ? url.href : null; } catch { return null; }
@@ -36,7 +37,7 @@ export function renderSources(view, selected) {
     '<button class="source-filter ' + (selected === source.id ? 'active' : '') + '" data-source="' + escape(source.id) + '" aria-pressed="' + (selected === source.id) + '">' +
     escape(source.id === 'all' ? '全部资讯' : sourceName(source.id)) + '<span>' + source.count + '</span></button>').join('');
 }
-export function renderArticles(view) {
+export function renderArticles(view, { isMarked = () => false, saved = false } = {}) {
   const notices = (view.reports ?? []).filter(report => report.status === 'failed' || report.count === 0).map(report =>
     '<p class="source-notice" role="status">' + escape(sourceName(report.source_id)) +
     (report.status === 'failed' ? '：' + escape(sourceFailureText(report)) : view.edition ? '：本期无新增可用内容（已编入 ' + escape(report.counts?.already_issued ?? 0) + '，首次存量 ' + escape(report.counts?.initial_history ?? 0) + '）' : '：无当日可用内容（历史 ' + escape(report.counts?.other_date ?? 0) +
@@ -49,14 +50,19 @@ export function renderArticles(view) {
     const time = source.kind === 'ranking_entry' ? source.observed_at : source.published_at;
     const rank = source.source_signals?.rank;
     const material = source.completeness === 'summary' ? '基于来源摘要' : source.completeness === 'full' ? '基于全文' : null;
-    return '<article class="news-card"><div class="article-number">' + String(item.input_index + 1).padStart(2, '0') + '</div><div class="article-body">' +
+    const archiveLink = saved ? '<a class="archive-link" href="/?date=' + encodeURIComponent(saved.get(item.reading_key).date) +
+      '&amp;id=' + encodeURIComponent(saved.get(item.reading_key).documentId) + '">' + escape(saved.get(item.reading_key).date) + ' 简报</a>' : '';
+    const actions = item.reading_key ? '<div class="article-actions" data-reading-key="' + escape(item.reading_key) + '">' +
+      Object.entries(readingLabels).map(([mark, label]) => '<button type="button" class="source-filter" data-mark="' + mark +
+        '" aria-pressed="' + isMarked(mark, item.reading_key) + '">' + label + '</button>').join('') + '</div>' : '';
+    return '<article class="news-card">' + (saved ? '' : '<div class="article-number">' + String(item.input_index + 1).padStart(2, '0') + '</div>') + '<div class="article-body">' +
       '<div class="article-kicker">' +
-      escape(sourceName(source.source_id)) + (material ? '<span class="rank">' + material + '</span>' : '') + (Number.isFinite(rank) ? '<span class="rank">来源排名 #' + rank + '</span>' : '') + '</div>' +
+      escape(sourceName(source.source_id)) + (material ? '<span class="rank">' + material + '</span>' : '') + (Number.isFinite(rank) ? '<span class="rank">来源排名 #' + rank + '</span>' : '') + archiveLink + '</div>' +
       '<h2>' + (link ? '<a href="' + escape(link) + '" target="_blank" rel="noopener noreferrer">' + escape(source.title) + '</a>' : escape(source.title)) + '</h2>' +
       '<p class="summary-text">' + escape(item.summary) + '</p>' + renderTracking(item) +
       '<div class="article-footer">' + (link ? '<a href="' + escape(link) + '" target="_blank" rel="noopener noreferrer">' + escape(domain) + '</a>' : '<span>原文链接未提供</span>') +
       (time ? '<span>' + (source.kind === 'ranking_entry' ? '观测于 ' : '发布于 ') + escape(new Intl.DateTimeFormat('zh-CN', { timeZone: 'Asia/Shanghai', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(time))) + '</span>' : '') +
-      '</div></div></article>';
+      actions + '</div></div></article>';
   }).join('');
 }
 

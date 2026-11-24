@@ -4,6 +4,7 @@ import { businessDay, validateDay } from './daily-store.mjs';
 import { validateEditionDocument } from './edition-document.mjs';
 import { summaryText } from './summary-text.mjs';
 import { validateSourceMessage } from './source-message.mjs';
+import { materialIdentity } from './content-identity.mjs';
 
 const idPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export class ReadError extends Error {
@@ -16,7 +17,7 @@ export function validId(id) {
 function validDate(day) {
   try { return validateDay(day); } catch { throw new ReadError('INVALID_DATE', 400); }
 }
-function project(document, day, id) {
+function project(document, day, id, timezone) {
   if (document?.schema_version === 2) {
     try { validateEditionDocument(document); } catch { throw new ReadError('INVALID_ARCHIVE', 422); }
   }
@@ -28,7 +29,10 @@ function project(document, day, id) {
       throw new ReadError('INVALID_ARCHIVE', 422);
     try { validateSourceMessage(item.source); } catch { throw new ReadError('INVALID_ARCHIVE', 422); }
     const source = item.source;
-    return { input_index: item.input_index, summary: summaryText(item.summary, source.content.completeness), source: {
+    const readingKey = document.schema_version === 2 && /^[ao]_[a-f0-9]{32}$/.test(item.material.id)
+      ? item.material.id : materialIdentity(source, timezone);
+    return { input_index: item.input_index, reading_key: readingKey,
+      summary: summaryText(item.summary, source.content.completeness), source: {
       source_id: source.source_id, title: source.title, url: source.url, kind: source.kind,
       published_at: source.published_at, observed_at: source.observed_at,
       source_signals: source.source_signals, completeness: source.content.completeness,
@@ -53,7 +57,7 @@ export class SummaryReader {
     catch (error) { if (error instanceof SyntaxError) throw new ReadError('INVALID_ARCHIVE', 422); throw error; }
     if (typeof document?.created_at !== 'string' || !Number.isFinite(Date.parse(document.created_at)))
       throw new ReadError('INVALID_ARCHIVE', 422);
-    return project(document, day ?? businessDay(document.created_at, this.timezone), id);
+    return project(document, day ?? businessDay(document.created_at, this.timezone), id, this.timezone);
   }
   async catalog() {
     let roots;

@@ -1,9 +1,93 @@
-import { deriveView, renderDates, renderSources, renderArticles, escape, displayTime, dateLabel, renderStory } from './view.mjs';
+import { deriveView, renderDates, renderSources, renderArticles, escape, displayTime, dateLabel, renderStory, readingLabels } from './view.mjs';
 
 const $ = id => document.getElementById(id);
 let catalog = { documents: [], dates: [], unavailable: 0 };
 let model = null, state = { source: 'all', query: '' }, selectedDate = null, sequence = 0;
+const views = [...$('reading-views').querySelectorAll('button')];
+const marks = { favorite: new Map(), later: new Map() };
+const markPrefix = 'bbns:reading:v1:';
+const markKey = (mark, key) => markPrefix + mark + ':' + key;
+const isMarked = (mark, key) => marks[mark].has(key);
+let readingView = 'archive';
 const notice = message => { $('notice').textContent = message; $('notice').classList.toggle('hidden', !message); };
+function markNotice(message) {
+  $('mark-notice').textContent = message;
+  $('mark-notice').classList.toggle('hidden', !message);
+}
+function readMarks() {
+  try {
+    const storage = localStorage;
+    const keys = Object.keys(storage);
+    for (const list of Object.values(marks)) list.clear();
+    for (const key of keys) {
+      if (!key.startsWith(markPrefix)) continue;
+      const [mark, id] = key.slice(markPrefix.length).split(':');
+      if (!Object.hasOwn(marks, mark) || !/^[ao]_[a-f0-9]{32}$/.test(id) || key !== markKey(mark, id)) continue;
+      let record;
+      try { record = JSON.parse(storage.getItem(key)); } catch { continue; }
+      if (record?.item?.reading_key === id && typeof record.item.source?.title === 'string') marks[mark].set(id, record);
+    }
+    markNotice('');
+  } catch {
+    markNotice('无法读取此浏览器的阅读标记。');
+  }
+}
+function renderSaved() {
+  if (readingView === 'archive') return;
+  const saved = marks[readingView], label = readingLabels[readingView], container = $('saved-articles');
+  const active = document.activeElement?.closest('[data-mark]');
+  const focusedKey = active && container.contains(active) ? active.closest('[data-reading-key]').dataset.readingKey : null;
+  const items = [...saved.values()].sort((a, b) => b.savedAt - a.savedAt).map(record => record.item);
+  container.innerHTML = items.length ? renderArticles({ items }, { isMarked, saved }) :
+    '<div class="empty-state"><h2>暂无' + label + '资讯</h2><p>在简报的资讯卡片上点击“' + label + '”，即可在这里查看。</p></div>';
+  if (focusedKey) {
+    const replacement = [...container.querySelectorAll('[data-reading-key]')].find(group => group.dataset.readingKey === focusedKey) ??
+      container.querySelector('[data-reading-key]');
+    (replacement?.querySelector('[data-mark="' + active.dataset.mark + '"]') ?? $('reading-title')).focus();
+  }
+}
+function showView(value) {
+  readingView = Object.hasOwn(marks, value) ? value : 'archive';
+  const archive = readingView === 'archive';
+  $('archive').classList.toggle('hidden', !archive);
+  $('reading-list').classList.toggle('hidden', archive);
+  $('skip-link').href = archive ? '#articles' : '#reading-title';
+  for (const button of views) button.setAttribute('aria-pressed', String(button.dataset.view === readingView));
+  $('reading-title').textContent = readingLabels[readingView] ?? '';
+  renderSaved();
+}
+function updateMarkButtons() {
+  for (const group of $('articles').querySelectorAll('[data-reading-key]')) {
+    for (const button of group.querySelectorAll('[data-mark]')) {
+      button.setAttribute('aria-pressed', String(isMarked(button.dataset.mark, group.dataset.readingKey)));
+    }
+  }
+}
+function toggleMark(button) {
+  const id = button.closest('[data-reading-key]').dataset.readingKey, mark = button.dataset.mark;
+  const saved = readingView === 'archive' ? null : marks[readingView].get(id);
+  const item = saved?.item ?? model?.items.find(item => item.reading_key === id);
+  if (!item) return;
+  const key = markKey(mark, id);
+  try {
+    if (isMarked(mark, id)) {
+      localStorage.removeItem(key);
+      marks[mark].delete(id);
+    } else {
+      const { reading_key, source, summary } = item;
+      const record = { item: { reading_key, source, summary }, date: saved?.date ?? model.business_date,
+        documentId: saved?.documentId ?? model.id, savedAt: Date.now() };
+      localStorage.setItem(key, JSON.stringify(record));
+      marks[mark].set(id, record);
+    }
+    markNotice('');
+  } catch {
+    markNotice('无法保存阅读标记，请检查浏览器的站点存储设置或可用空间。');
+    return;
+  }
+  updateMarkButtons();
+  renderSaved();
+}
 async function get(path) {
   const response = await fetch(path, { cache: 'no-store' });
   if (!response.ok) throw new Error('ARCHIVE_UNAVAILABLE');
@@ -12,18 +96,21 @@ async function get(path) {
 function localFilter() {
   const view = deriveView(model, state);
   $('sources').innerHTML = renderSources(view, state.source);
-  $('articles').innerHTML = renderArticles(view);
+  $('articles').innerHTML = renderArticles(view, { isMarked });
   $('result-count').textContent = view.items.length + ' / ' + view.total + ' 条';
   $('list-title').textContent = state.source === 'all' && !state.query.trim() ? '本期资讯' : '筛选结果';
 }
 function setLocation() {
-  if (!model) return;
   const url = new URL(location.href);
-  url.search = '';
-  url.searchParams.set('date', model.business_date);
-  url.searchParams.set('id', model.id);
-  if (state.source !== 'all') url.searchParams.set('source', state.source);
-  if (state.query) url.searchParams.set('q', state.query);
+  if (model) {
+    url.search = '';
+    url.searchParams.set('date', model.business_date);
+    url.searchParams.set('id', model.id);
+    if (state.source !== 'all') url.searchParams.set('source', state.source);
+    if (state.query) url.searchParams.set('q', state.query);
+  }
+  if (readingView === 'archive') url.searchParams.delete('view');
+  else url.searchParams.set('view', readingView);
   history.replaceState(null, '', url);
 }
 async function loadDocument(metadata, restore = false) {
@@ -99,11 +186,15 @@ async function refresh() {
   } finally { $('refresh').disabled = false; $('refresh').removeAttribute('aria-busy'); $('refresh').querySelector('span').textContent = '刷新'; }
 }
 $('refresh').addEventListener('click', refresh);
+$('reading-views').addEventListener('click', event => {
+  const button = event.target.closest('[data-view]');
+  if (button) { showView(button.dataset.view); setLocation(); }
+});
 $('dates').addEventListener('click', event => {
   const button = event.target.closest('[data-date]');
   if (button) {
     const metadata = catalog.documents.find(doc => doc.business_date === button.dataset.date);
-    if (metadata) loadDocument(metadata);
+    if (metadata) { showView('archive'); setLocation(); loadDocument(metadata); }
   }
 });
 $('versions').addEventListener('change', event => {
@@ -123,7 +214,24 @@ $('search').addEventListener('input', event => { state = { ...state, query: even
 $('articles').addEventListener('click', event => {
   if (event.target.closest('[data-clear]')) { state = { source: 'all', query: '' }; $('search').value = ''; localFilter(); setLocation(); }
 });
-window.addEventListener('popstate', refresh);
+for (const list of [$('articles'), $('saved-articles')]) {
+  list.addEventListener('click', event => {
+    const button = event.target.closest('[data-mark]');
+    if (button) toggleMark(button);
+  });
+}
+window.addEventListener('storage', event => {
+  if (event.storageArea !== localStorage || (event.key !== null && !event.key.startsWith(markPrefix))) return;
+  readMarks();
+  updateMarkButtons();
+  renderSaved();
+});
+window.addEventListener('popstate', () => {
+  showView(new URL(location.href).searchParams.get('view'));
+  refresh();
+});
+readMarks();
+showView(new URL(location.href).searchParams.get('view'));
 refresh();
 
 $('articles').addEventListener('toggle', async event => {
