@@ -24,7 +24,7 @@ test('retry policy respects classification, Retry-After, attempt budget and dead
 });
 
 test('daily immutable collection and summary stores preserve the scheduled day across midnight', async () => {
-  const directory = await mkdtemp(join(tmpdir(), 'bbns-daily-'));
+  const directory = await mkdtemp(join(tmpdir(), 'dailybrief-daily-'));
   try {
     assert.equal(businessDay('2026-10-23T16:05:00Z'), '2026-10-24');
     const message = sourceMessage('rss', { title: 'news' }, '2026-10-23T16:05:00Z');
@@ -100,7 +100,7 @@ test('cancellation reaches HTTP and inference without starting later collection 
   const client = new DeepSeekClient({ apiKey: 'fake', model: 'fake', fetchImpl: async () => { throw new Error('must not fetch'); } });
   await assert.rejects(client.complete([], { signal: cancelled.signal }), error => error.fault.category === 'cancelled');
   await assert.rejects(summarizeFile({ signal: cancelled.signal }), error => error.fault.category === 'cancelled');
-  const directory = await mkdtemp(join(tmpdir(), 'bbns-cancel-'));
+  const directory = await mkdtemp(join(tmpdir(), 'dailybrief-cancel-'));
   try {
     const store = new DailyMessageStore(directory);
     const saved = await store.save([sourceMessage('rss', { title: 'news' }, '2026-10-23T00:00:00Z')]);

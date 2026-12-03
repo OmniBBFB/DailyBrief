@@ -1,0 +1,8 @@
+[Unit]
+Description=DailyBrief application
+Requires=dailybrief-app.service
+Wants=dailybrief-scheduler.timer
+After=dailybrief-app.service
+
+[Install]
+WantedBy=default.target

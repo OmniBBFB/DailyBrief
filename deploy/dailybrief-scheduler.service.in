@@ -1,6 +1,6 @@
 [Unit]
-PartOf=bbns.target
-Description=BBNS daily collection summary and delivery scheduler
+PartOf=dailybrief.target
+Description=DailyBrief daily collection summary and delivery scheduler
 After=network-online.target
 Wants=network-online.target
 

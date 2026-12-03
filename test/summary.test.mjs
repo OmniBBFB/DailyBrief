@@ -11,7 +11,7 @@ const client = output => ({ complete: async () => ({ content: JSON.stringify(out
 const output = { title: '资讯', items: [{ input_index: 0, summary: '摘要' }, { input_index: 1, summary: '摘要二' }] };
 
 test('file pipeline archives duplicate sources in order, and reloads canonical document', async () => {
-  const dir = await mkdtemp(join(tmpdir(), 'bbns-summary-'));
+  const dir = await mkdtemp(join(tmpdir(), 'dailybrief-summary-'));
   try {
     const inputPath = join(dir, 'input.jsonl');
     const message = source();
@@ -36,7 +36,7 @@ test('file pipeline archives duplicate sources in order, and reloads canonical d
 });
 
 test('rejects invalid input before inference and invalid output before save', async () => {
-  const dir = await mkdtemp(join(tmpdir(), 'bbns-summary-'));
+  const dir = await mkdtemp(join(tmpdir(), 'dailybrief-summary-'));
   try {
     const inputPath = join(dir, 'input.jsonl');
     let calls = 0;

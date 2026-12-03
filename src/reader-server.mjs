@@ -28,7 +28,7 @@ export function createReaderServer({ reader, onError = () => {} }) {
     }
     try {
       const url = new URL(request.url, 'http://localhost');
-      if (url.pathname === '/health') { json(200, { status: 'ok', application: 'bbns', read_only: true }); return; }
+      if (url.pathname === '/health') { json(200, { status: 'ok', application: 'dailybrief', read_only: true }); return; }
       const story = /^\/api\/stories\/(s_[a-f0-9]{32})$/.exec(url.pathname);
       if (story) {
         const result = await reader.story(story[1]);

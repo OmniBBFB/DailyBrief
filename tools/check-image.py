@@ -14,7 +14,7 @@ def docker(*args):
 image = sys.argv[1]
 pristine = "const fs=require('node:fs');for(const p of ['/app/.env','/app/config','/app/data','/app/.git'])if(fs.existsSync(p))process.exit(1);if(!fs.existsSync('/app/tools/container-worker.mjs'))process.exit(1);console.log('image contains no private config or data')"
 print(docker('run', '--rm', '--network', 'none', image, 'node', '-e', pristine))
-with tempfile.TemporaryDirectory(prefix='bbns-image-') as name:
+with tempfile.TemporaryDirectory(prefix='dailybrief-image-') as name:
     root = Path(name)
     config, data = root / 'config', root / 'data'
     config.mkdir(mode=0o755)
@@ -28,7 +28,7 @@ with tempfile.TemporaryDirectory(prefix='bbns-image-') as name:
         assert docker('exec', container, 'id', '-u') == '1000'
         state = json.loads(docker('inspect', container))[0]
         assert not any(line.startswith(('DEEPSEEK_', 'WECOM_')) for line in state['Config']['Env'])
-        probe = "fetch('http://127.0.0.1:3080/health').then(async r=>{const d=await r.json();if(!r.ok||d.status!=='ok'||!d.read_only)process.exit(1)}).catch(()=>process.exit(1))"
+        probe = "fetch('http://127.0.0.1:3080/health').then(async r=>{const d=await r.json();if(!r.ok||d.application!=='dailybrief'||d.status!=='ok'||!d.read_only)process.exit(1)}).catch(()=>process.exit(1))"
         for attempt in range(40):
             result = subprocess.run(['docker', 'exec', container, 'node', '-e', probe], capture_output=True)
             if result.returncode == 0:

@@ -1,7 +1,7 @@
 /* Hallmark · checked: 2026-10-26 · genre: editorial (inferred) · scope: app · built: the project · redesign: polish · v2.0.0 */
 /* Hallmark · pre-emit critique: preserve the archive shell; improve reading contrast, text scale and control states. */
 /* Hallmark · finish-review: in-thread · Floor 0 FAIL · Reflex 0 open · one waiver (49b) */
-/* Hallmark · waive 49b · BBNS article titles are original source text, not navigation labels · wrapping preserves complete news titles on phones without truncation or horizontal overflow */
+/* Hallmark · waive 49b · DailyBrief article titles are original source text, not navigation labels · wrapping preserves complete news titles on phones without truncation or horizontal overflow */
 :root {
   color-scheme: light;
   --paper: #f7f6f2;

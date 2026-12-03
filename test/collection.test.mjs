@@ -119,7 +119,7 @@ test('HTTP surfaces Retry-After to caller without retry or scheduling', async ()
 });
 
 test('JSONL appends repeated messages and serializes concurrent saves', async () => {
-  const dir = await mkdtemp(join(tmpdir(), 'bbns-test-'));
+  const dir = await mkdtemp(join(tmpdir(), 'dailybrief-test-'));
   try {
     const path = join(dir, 'nested/messages.jsonl');
     const store = new JsonlMessageStore(path);

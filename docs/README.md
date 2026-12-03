@@ -1,4 +1,6 @@
-# 文档目录
+# DailyBrief 文档
+
+DailyBrief 是个人新闻助手。它从订阅来源收集资讯，用 AI 整理成简报，再推送到手机。历史简报可以在网页上查阅。
 
 | 文档 | 内容 | 阅读用途 |
 | --- | --- | --- |
@@ -35,4 +37,4 @@
 
 ## 自动部署
 
-服务器运行说明见 [server-deployment.md](server-deployment.md)。配置一次生产部署授权后，提交代码并推送 `main` 即自动测试、发布 GHCR 镜像和更新 `bbns-web` / `bbns-worker`；PR 只检查。BBNS 使用独立受限 SSH key，生产配置、账本和投递回执继续留在服务器。
+推送 `main` 会运行测试并发布 GHCR 镜像。启用自动部署后，CI 会更新服务器上已有的网页与 worker 服务。此次更名涉及的受限部署入口见 [服务器部署](server-deployment.md#既有实例改名)。

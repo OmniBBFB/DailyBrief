@@ -20,7 +20,7 @@ const document = { schema_version: 1, id, title: '日报', created_at: '2026-10-
   input: { path: '/private/local/input.jsonl' }, items: [{ input_index: 0, summary: '归档摘要 <script>alert(1)</script>', source: message }] };
 
 async function setup(action) {
-  const directory = await mkdtemp(join(tmpdir(), 'bbns-reader-'));
+  const directory = await mkdtemp(join(tmpdir(), 'dailybrief-reader-'));
   try {
     const root = join(directory, 'summaries');
     await mkdir(join(root, day, '.batches'), { recursive: true });
@@ -75,7 +75,10 @@ test('HTTP API is read-only, rejects traversal, and exposes no raw files or priv
       assert.equal((await fetch(base + secret)).status, 404);
     const head = await fetch(base + '/api/summaries', { method: 'HEAD' });
     assert.equal(head.status, 200); assert.equal(await head.text(), '');
-    const html = await fetch(base); assert.equal(html.status, 200); assert.match(await html.text(), /每日简报/);
+    const health = await fetch(base + '/health');
+    assert.equal(health.status, 200);
+    assert.deepEqual(await health.json(), { status: 'ok', application: 'dailybrief', read_only: true });
+    const html = await fetch(base); assert.equal(html.status, 200); assert.match(await html.text(), /<title>DailyBrief 每日简报<\/title>/);
     const statusModule = await fetch(base + '/source-status.mjs');
     assert.equal(statusModule.status, 200);
     assert.match(statusModule.headers.get('content-type'), /javascript/);

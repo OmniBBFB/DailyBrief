@@ -39,7 +39,7 @@ function fakeClient({ failReview = false } = {}) {
   } };
 }
 async function fixture(action) {
-  const root = await mkdtemp(join(tmpdir(), 'bbns-workflow-'));
+  const root = await mkdtemp(join(tmpdir(), 'dailybrief-workflow-'));
   const config = { workflow_version: 2, timezone: 'Asia/Shanghai', content_database: join(root, 'content.sqlite'), stage_directory: join(root, 'stage'),
     collection_directory: join(root, 'raw'), summary_directory: join(root, 'summary'), delivery_directory: join(root, 'delivery'), target: 'personal', push_interval_ms: 0 };
   const ledger = new SchedulerLedger(join(root, 'scheduler.sqlite'));

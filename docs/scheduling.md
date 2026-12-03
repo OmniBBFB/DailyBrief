@@ -93,8 +93,8 @@ npm run scheduler:install
 npm run scheduler:check
 npm run scheduler:plan
 npm run scheduler:status
-systemctl --user status bbns-scheduler.timer
-journalctl --user -u bbns-scheduler.service -n 50 --no-pager
+systemctl --user status dailybrief-scheduler.timer
+journalctl --user -u dailybrief-scheduler.service -n 50 --no-pager
 ```
 
 安装工具首次创建权限 0600 的本地配置，从下一业务日开始，避免安装当天自动补发；已有配置不覆盖。安装包含当前用户 enable-linger，确保登出后和开机时用户服务仍运行；不修改系统级服务。
@@ -107,8 +107,8 @@ timer 每分钟唤醒，OnCalendar 对齐分钟，AccuracySec=1s；业务时间�
 node --env-file=.env src/scheduler-cli.mjs plan config/scheduler.local.json 2026-10-24
 node --env-file=.env src/scheduler-cli.mjs status config/scheduler.local.json 2026-10-24
 # 停用；数据保留
-systemctl --user disable --now bbns-scheduler.timer
-systemctl --user stop bbns-scheduler.service
+systemctl --user disable --now dailybrief-scheduler.timer
+systemctl --user stop dailybrief-scheduler.service
 ```
 
 ### 恢复、期限与投递行为
@@ -146,7 +146,7 @@ Scheduler 只执行当前注册计划的 task_id；所有入口共享同一进�
 
 ## 应用统一启停补充
 
-页面接入后，使用 npm start / npm stop / npm restart 管理 bbns.target；页面与调度 timer 同时启停。旧 timer 独立开机入口已移除，调度时间与账本保留。详见 [只读前端](frontend.md)。
+页面接入后，使用 npm start / npm stop / npm restart 管理 dailybrief.target；页面与调度 timer 同时启停。旧 timer 独立开机入口已移除，调度时间与账本保留。详见 [只读前端](frontend.md)。
 
 ## 日报筛选与来源诊断（2026-10-26）
 

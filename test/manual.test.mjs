@@ -20,7 +20,7 @@ test('today selection uses publication/observation dates in Shanghai and exclude
 });
 
 test('manual engine only executes its registered task namespace, leaving automatic tasks untouched', async () => {
-  const directory = await mkdtemp(join(tmpdir(), 'bbns-manual-'));
+  const directory = await mkdtemp(join(tmpdir(), 'dailybrief-manual-'));
   const ledger = new SchedulerLedger(join(directory, 'state.sqlite'));
   try {
     const base = { handler: 'collect', depends_on: [], time: '08:00', timezone: 'Asia/Shanghai',

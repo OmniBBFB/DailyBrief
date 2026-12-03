@@ -13,7 +13,7 @@ export class HttpClient {
   async get(url, { signal } = {}) {
     return boundary('collection.http', async () => {
       const response = await this.fetch(url, { signal: requestSignal(this.timeoutMs, signal),
-        headers: { 'User-Agent': 'BBNS/1.0 (personal news reader)', Accept: 'application/json, application/rss+xml, text/html' } });
+        headers: { 'User-Agent': 'DailyBrief/1.0 (personal news reader)', Accept: 'application/json, application/rss+xml, text/html' } });
       if (!response.ok) {
         const error = new Error(`HTTP ${response.status}`);
         error.http_status = response.status;

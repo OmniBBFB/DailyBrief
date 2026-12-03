@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 
-const profile = await mkdtemp(join(tmpdir(), 'bbns-browser-'));
+const profile = await mkdtemp(join(tmpdir(), 'dailybrief-browser-'));
 const chrome = spawn('/usr/bin/google-chrome', ['--headless=new', '--no-sandbox', '--disable-gpu',
   '--disable-background-networking', '--disable-extensions', '--no-first-run', '--hide-scrollbars',
   '--remote-debugging-port=0', '--user-data-dir=' + profile, 'about:blank'], { stdio: 'ignore' });

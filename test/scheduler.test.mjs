@@ -19,7 +19,7 @@ const plans = sources => dailyPlans(sources).map(plan => ({ ...plan, max_attempt
 const source = (id = 'feed') => ({ id, adapter: 'fake', enabled: true, limit: 3 });
 const data = (id = 'feed') => sourceMessage(id, { title: '新闻🙂', url: 'https://example.com', content: { text: '素材', format: 'text', completeness: 'summary' } }, '2026-10-24T00:00:00Z');
 async function fixture(action) {
-  const directory = await mkdtemp(join(tmpdir(), 'bbns-scheduler-'));
+  const directory = await mkdtemp(join(tmpdir(), 'dailybrief-scheduler-'));
   const ledger = new SchedulerLedger(join(directory, 'state.sqlite'));
   try { await action({ directory, ledger }); } finally { ledger.close(); await rm(directory, { recursive: true, force: true }); }
 }

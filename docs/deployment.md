@@ -1,4 +1,6 @@
-# 本地部署记录
+# DailyBrief 本地部署记录
+
+本地安装、启动及查看服务状态见 [只读前端](frontend.md#与应用共享生命周期)。以下验收记录保留执行当时使用的路径与服务名。
 
 > 当前生产运行位置已于 2026-10-28 迁移至服务器 Docker，公开入口 https://news.omnibbfb.top。本机 bbns.target、scheduler timer 已停止并停用；以下为本地历史记录。当前服务器部署见 [服务器部署](server-deployment.md)。
 
@@ -63,7 +65,7 @@ npm run scheduler:manual -- --resume data/scheduler/manual/2026-10-23/9a8510e4-f
 ## 只读前端接入（2026-10-23）
 
 页面地址：http://127.0.0.1:3080。前端与后端查询在同一 BBNS 应用服务中提供，内容唯一来源为正式 SummaryDocument JSON。
-应用现在由 bbns.target 统一启停：npm start / npm stop / npm restart。完整状态：npm run app:status。
+应用当时由 bbns.target 统一启停，使用 npm start / npm stop / npm restart 管理。
 原 timer 的独立开机入口已迁移到应用 target，原有08:00采集/总结与09:15推送计划保留。
 
 35项测试和真实Chrome交互检查通过。已实际停止/恢复应用，确认页面、timer共享启停；写请求405且真实归档内容哈希不变。

@@ -1,6 +1,6 @@
 [Unit]
-Description=BBNS application and read-only summary reader
-PartOf=bbns.target
+Description=DailyBrief application and read-only summary reader
+PartOf=dailybrief.target
 
 [Service]
 Type=exec

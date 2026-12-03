@@ -1,4 +1,5 @@
 import { mkdir, readFile, writeFile, access } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
 import { homedir, userInfo } from 'node:os';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -27,25 +28,28 @@ const unitQuote = value => '"' + value.replaceAll('\\', '\\\\').replaceAll('"', 
 const render = async (template, args) => (await readFile(resolve(root, template), 'utf8'))
   .replace('WorkingDirectory=@ROOT@', 'WorkingDirectory=' + root.replaceAll('%', '%%'))
   .replace(/^ExecStart=.*$/m, 'ExecStart=' + [process.execPath, ...args].map(unitQuote).join(' '));
-await writeFile(resolve(directory, 'bbns-scheduler.service'), await render('deploy/bbns-scheduler.service.in',
+await writeFile(resolve(directory, 'dailybrief-scheduler.service'), await render('deploy/dailybrief-scheduler.service.in',
   ['--env-file=' + resolve(root, '.env'), resolve(root, 'src/scheduler-cli.mjs'), 'tick', local]));
-await writeFile(resolve(directory, 'bbns-app.service'), await render('deploy/bbns-app.service.in', [resolve(root, 'src/app.mjs')]));
-for (const name of ['bbns-scheduler.timer', 'bbns.target'])
+await writeFile(resolve(directory, 'dailybrief-app.service'), await render('deploy/dailybrief-app.service.in', [resolve(root, 'src/app.mjs')]));
+for (const name of ['dailybrief-scheduler.timer', 'dailybrief.target'])
   await writeFile(resolve(directory, name), await readFile(resolve(root, 'deploy', name)));
 execFileSync('systemctl', ['--user', 'daemon-reload'], { stdio: 'inherit' });
-execFileSync('systemd-analyze', ['--user', 'verify', ...['bbns.target', 'bbns-app.service', 'bbns-scheduler.service', 'bbns-scheduler.timer'].map(name => resolve(directory, name))], { stdio: 'inherit' });
-// Remove the old standalone boot hook. The application target now owns the timer.
-execFileSync('systemctl', ['--user', 'disable', 'bbns-scheduler.timer'], { stdio: 'inherit' });
-execFileSync('systemctl', ['--user', 'enable', '--now', 'bbns.target'], { stdio: 'inherit' });
+execFileSync('systemd-analyze', ['--user', 'verify', ...['dailybrief.target', 'dailybrief-app.service', 'dailybrief-scheduler.service', 'dailybrief-scheduler.timer'].map(name => resolve(directory, name))], { stdio: 'inherit' });
+const legacyUnits = ['bbns.target', 'bbns-scheduler.timer'].filter(name => existsSync(resolve(directory, name)));
+if (legacyUnits.length)
+  execFileSync('systemctl', ['--user', 'disable', '--now', ...legacyUnits], { stdio: 'inherit' });
+// The application target owns the timer.
+execFileSync('systemctl', ['--user', 'disable', 'dailybrief-scheduler.timer'], { stdio: 'inherit' });
+execFileSync('systemctl', ['--user', 'enable', '--now', 'dailybrief.target'], { stdio: 'inherit' });
 const config = JSON.parse(await readFile(appPath, 'utf8'));
 const host = ['0.0.0.0', '::'].includes(config.host) ? '127.0.0.1' : config.host;
 const url = 'http://' + host + ':' + config.port;
 let ready = false;
 for (let attempt = 0; attempt < 50; attempt++) {
-  try { const response = await fetch(url + '/health'); if (response.ok && (await response.json()).application === 'bbns') { ready = true; break; } }
+  try { const response = await fetch(url + '/health'); if (response.ok && (await response.json()).application === 'dailybrief') { ready = true; break; } }
   catch {}
   await delay(100);
 }
-if (!ready) throw new Error('Application did not become ready; inspect bbns-app.service');
-console.log('BBNS application ready: ' + url);
-execFileSync('systemctl', ['--user', 'list-timers', 'bbns-scheduler.timer'], { stdio: 'inherit' });
+if (!ready) throw new Error('Application did not become ready; inspect dailybrief-app.service');
+console.log('DailyBrief application ready: ' + url);
+execFileSync('systemctl', ['--user', 'list-timers', 'dailybrief-scheduler.timer'], { stdio: 'inherit' });

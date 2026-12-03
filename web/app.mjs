@@ -5,7 +5,8 @@ let catalog = { documents: [], dates: [], unavailable: 0 };
 let model = null, state = { source: 'all', query: '' }, selectedDate = null, sequence = 0;
 const views = [...$('reading-views').querySelectorAll('button')];
 const marks = { favorite: new Map(), later: new Map() };
-const markPrefix = 'bbns:reading:v1:';
+const markPrefix = 'dailybrief:reading:v1:';
+const legacyMarkPrefix = 'bbns:reading:v1:';
 const markKey = (mark, key) => markPrefix + mark + ':' + key;
 const isMarked = (mark, key) => marks[mark].has(key);
 let readingView = 'archive';
@@ -20,11 +21,13 @@ function readMarks() {
     const keys = Object.keys(storage);
     for (const list of Object.values(marks)) list.clear();
     for (const key of keys) {
-      if (!key.startsWith(markPrefix)) continue;
-      const [mark, id] = key.slice(markPrefix.length).split(':');
-      if (!Object.hasOwn(marks, mark) || !/^[ao]_[a-f0-9]{32}$/.test(id) || key !== markKey(mark, id)) continue;
+      const prefix = key.startsWith(markPrefix) ? markPrefix : legacyMarkPrefix;
+      if (!key.startsWith(prefix)) continue;
+      const suffix = key.slice(prefix.length);
+      const [mark, id] = suffix.split(':');
+      if (!Object.hasOwn(marks, mark) || !/^[ao]_[a-f0-9]{32}$/.test(id) || suffix !== mark + ':' + id) continue;
       let record;
-      try { record = JSON.parse(storage.getItem(key)); } catch { continue; }
+      try { record = JSON.parse(storage.getItem(markKey(mark, id)) ?? storage.getItem(key)); } catch { continue; }
       if (record?.item?.reading_key === id && typeof record.item.source?.title === 'string') marks[mark].set(id, record);
     }
     markNotice('');
@@ -71,6 +74,7 @@ function toggleMark(button) {
   const key = markKey(mark, id);
   try {
     if (isMarked(mark, id)) {
+      localStorage.removeItem(legacyMarkPrefix + mark + ':' + id);
       localStorage.removeItem(key);
       marks[mark].delete(id);
     } else {
@@ -127,7 +131,7 @@ async function loadDocument(metadata, restore = false) {
     const available = new Set(model.items.map(item => item.source.source_id));
     if (state.source !== 'all' && !available.has(state.source)) state.source = 'all';
     const label = dateLabel(selectedDate);
-    document.title = label.full + ' BBNS 每日简报';
+    document.title = label.full + ' DailyBrief 每日简报';
     $('document-date').dateTime = selectedDate;
     $('document-date').textContent = label.full + ' / ' + label.week;
     $('document-title').textContent = model.title;
@@ -221,7 +225,8 @@ for (const list of [$('articles'), $('saved-articles')]) {
   });
 }
 window.addEventListener('storage', event => {
-  if (event.storageArea !== localStorage || (event.key !== null && !event.key.startsWith(markPrefix))) return;
+  if (event.storageArea !== localStorage) return;
+  if (event.key !== null && !event.key.startsWith(markPrefix) && !event.key.startsWith(legacyMarkPrefix)) return;
   readMarks();
   updateMarkButtons();
   renderSaved();

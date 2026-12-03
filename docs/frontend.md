@@ -1,6 +1,6 @@
 # 只读归档页面
 
-前端是 BBNS 应用的展示组件，地址默认为 http://127.0.0.1:3080，使用 app.local.json 的 host/port 配置。无前端构建步骤、无新增运行依赖。
+前端是 DailyBrief 应用的展示组件，地址默认为 http://127.0.0.1:3080，使用 app.local.json 的 host/port 配置。无前端构建步骤、无新增运行依赖。
 
 ## 唯一事实源与 MVC 边界
 
@@ -22,23 +22,25 @@ API 不返回输入文件的本地绝对路径、模型凭据或原始正文，�
 
 - GET /api/summaries：返回 documents 元数据、dates 和不可读数量 unavailable。
 - GET /api/summaries/YYYY-MM-DD/<id>：读取指定业务日期与文档ID的展示投影。
-- GET /health：应用健康检查。
+- GET /health：应用健康检查，返回 `application: "dailybrief"`。
 - HEAD：对应只读资源的无正文响应。
 - POST / PUT / PATCH / DELETE / OPTIONS 等其他方法一律返回 405，Allow: GET, HEAD。
 
 静态资源使用固定白名单，不开放 data、config 或任意文件下载。所有响应 no-store；刷新会重新读取归档，列表没有独立数据库。
 筛选、搜索和清除只改变浏览器阅读状态；界面不提供采集、重试、总结、推送或写入入口。
 
+收藏和待看标记保存在当前站点的浏览器存储中。新标记使用 `dailybrief:reading:v1:` 前缀，升级后可以继续读取原有标记。
+
 ## 与应用共享生命周期
 
-bbns.target 是统一应用入口，包含：
+dailybrief.target 是统一应用入口，包含：
 
-- bbns-app.service：后端只读查询与前端静态资源。
-- bbns-scheduler.timer：每分钟唤醒调度。
-- bbns-scheduler.service：按需执行任务。
+- dailybrief-app.service：后端只读查询与前端静态资源。
+- dailybrief-scheduler.timer：每分钟唤醒调度。
+- dailybrief-scheduler.service：按需执行任务。
 
-上述服务和 timer 使用 PartOf=bbns.target。停止应用 target 会停止页面、timer 和正在执行的调度服务；重新启动 target 恢复整套应用。
-安装工具移除旧 timer 在 timers.target 下独立启动的引导，改为由 BBNS 应用 target 管理，原有时间计划和 SQLite 账本保留。
+上述服务和 timer 使用 PartOf=dailybrief.target。停止应用 target 会停止页面、timer 和正在执行的调度服务；重新启动 target 恢复整套应用。
+安装工具会停用旧名称的 target 和 timer，再启用 `dailybrief.target`。原有时间计划和 SQLite 账本保留。
 
 ```sh
 npm run app:install

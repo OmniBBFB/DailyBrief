@@ -1,0 +1,12 @@
+[Unit]
+PartOf=dailybrief.target
+Description=Check DailyBrief task plans every minute
+
+[Timer]
+OnCalendar=*-*-* *:*:00
+AccuracySec=1s
+Persistent=true
+Unit=dailybrief-scheduler.service
+
+[Install]
+WantedBy=dailybrief.target

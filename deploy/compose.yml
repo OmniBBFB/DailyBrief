@@ -1,4 +1,4 @@
-# Project directory is ~/docker/main; this file lives at bbns/compose.yml there.
+# Project directory is ~/docker/main; this file lives at dailybrief/compose.yml there.
 # Services can also be merged into the existing main docker-compose.yml.
 services:
   changedetection:
@@ -14,8 +14,8 @@ services:
       - ./changedetection/data:/datastore
     ports: ["127.0.0.1:5000:5000"]
     networks: [feeds]
-  bbns-web:
-    image: ${BBNS_IMAGE:?Set BBNS_IMAGE to an immutable release tag}
+  dailybrief-web:
+    image: ${DAILYBRIEF_IMAGE:?Set DAILYBRIEF_IMAGE to an immutable release tag}
     init: true
     restart: unless-stopped
     read_only: true
@@ -23,8 +23,8 @@ services:
     security_opt: [no-new-privileges:true]
     tmpfs: [/tmp]
     volumes:
-      - ./bbns/config:/app/config:ro
-      - ./bbns/data:/app/data:ro
+      - ./dailybrief/config:/app/config:ro
+      - ./dailybrief/data:/app/data:ro
     networks: [nginx_net]
     healthcheck:
       test: [CMD, node, -e, "fetch('http://127.0.0.1:3080/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
@@ -35,8 +35,8 @@ services:
     logging:
       driver: json-file
       options: {max-size: 10m, max-file: '3'}
-  bbns-worker:
-    image: ${BBNS_IMAGE:?Set BBNS_IMAGE to an immutable release tag}
+  dailybrief-worker:
+    image: ${DAILYBRIEF_IMAGE:?Set DAILYBRIEF_IMAGE to an immutable release tag}
     init: true
     restart: unless-stopped
     read_only: true
@@ -44,10 +44,10 @@ services:
     security_opt: [no-new-privileges:true]
     tmpfs: [/tmp]
     command: [node, tools/container-worker.mjs, config/scheduler.local.json]
-    env_file: [./bbns/.env]
+    env_file: [./dailybrief/.env]
     volumes:
-      - ./bbns/config:/app/config:ro
-      - ./bbns/data:/app/data
+      - ./dailybrief/config:/app/config:ro
+      - ./dailybrief/data:/app/data
     networks: [nginx_net, feeds]
     depends_on:
       changedetection:

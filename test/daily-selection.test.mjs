@@ -25,7 +25,7 @@ test('selection ignores fetch UUID, isolates sources, falls back to URL, preserv
   assert.equal(selectToday([{ ...ranking, observed_at: '2026-10-27T00:00:00Z' }], '2026-10-27').selected.length, 1);
 });
 test('daily handler preserves raw history, reports empty source and archives readable notice without inference', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'bbns-selection-'));
+  const root = await mkdtemp(join(tmpdir(), 'dailybrief-selection-'));
   try {
     const collectionDirectory = join(root, 'collection'), directory = join(root, 'summary');
     const context = { business_date: day, run_id: randomUUID(), config_ref: 'rqdmap' };

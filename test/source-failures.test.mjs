@@ -16,7 +16,7 @@ import { recoverSourceFailurePolicy } from '../tools/recover-source-failure-poli
 
 const day = '2026-11-02';
 async function fixture(action) {
-  const directory = await mkdtemp(join(tmpdir(), 'bbns-source-failures-'));
+  const directory = await mkdtemp(join(tmpdir(), 'dailybrief-source-failures-'));
   const ledger = new SchedulerLedger(join(directory, 'state.sqlite'));
   try { await action({ directory, ledger }); }
   finally { ledger.close(); await rm(directory, { recursive: true, force: true }); }

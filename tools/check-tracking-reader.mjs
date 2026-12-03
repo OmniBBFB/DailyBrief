@@ -16,7 +16,7 @@ import { createReaderServer } from '../src/reader-server.mjs';
 // Completely local fixture: no production config, models, recipients or network sources.
 const require = createRequire(join(process.env.HALLMARK_PUPPETEER || process.cwd(), 'package.json'));
 const puppeteer = require('puppeteer-core');
-const root = await mkdtemp(join(tmpdir(), 'bbns-tracking-browser-'));
+const root = await mkdtemp(join(tmpdir(), 'dailybrief-tracking-browser-'));
 const now = '2026-10-27T00:02:00Z';
 const config = { workflow_version: 2, timezone: 'Asia/Shanghai', content_database: join(root, 'content.sqlite'), stage_directory: join(root, 'stage'),
   collection_directory: join(root, 'raw'), summary_directory: join(root, 'summaries'), delivery_directory: join(root, 'delivery'), target: 'fake' };
